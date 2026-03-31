@@ -1,0 +1,90 @@
+@startuml
+skinparam componentStyle rectangle
+skinparam handwritten false
+skinparam defaultFontName "Microsoft YaHei, Arial, sans-serif"
+
+title 智慧党建系统 - 前端架构示意图
+
+package "前端应用 (Vue 3 + Vite)" {
+
+  package "UI 层 (Element Plus)" {
+    [视图组件 (Views)] as Views
+    [公共组件 (Components)] as Components
+  }
+
+  package "路由管理 (Vue Router)" {
+    [路由配置 (router/index.js)] as Router
+  }
+
+  package "状态管理与存储" {
+    [SessionStorage/LocalStorage] as Storage
+    note right of Storage : 保存 JWT Token、\n用户基本信息、缓存数据
+  }
+
+  package "数据请求层" {
+    [Fetch API / Axios] as API
+    note right of API : 封装 HTTP 请求，\n处理 Token 拦截与错误处理
+  }
+
+  package "页面模块划分 (Views)" {
+    package "公共模块" {
+      [LoginRegister.vue\n(登录与注册)] as Login
+    }
+
+    package "学生端 (IndexUser)" {
+      [UserMemberInfo.vue\n(个人信息完善)] as UserInfo
+      [MaterialSubmit.vue\n(党建材料提交)] as UserMaterial
+      [InfoView.vue\n(党建通知查看)] as UserNotice
+      [UserProfile.vue\n(个人画像与成长趋势)] as UserProfile
+      [AiChat.vue\n(AI 智能问答组件)] as UserAI
+    }
+
+    package "管理端 (IndexAdministrer)" {
+      [AdminUsers.vue\n(用户账号管理)] as AdminUsers
+      [MaterialAudit.vue\n(材料审核与AI预检)] as AdminAudit
+      [InfoPublish.vue\n(党建信息发布)] as AdminNotice
+      [StudentProfile.vue\n(学生画像全局分析)] as AdminProfile
+      [AiManagement.vue\n(智能助手后台管理)] as AdminAI
+    }
+  }
+
+  package "工具与钩子 (Utils & Hooks)" {
+    [useGrowthChart.ts\n(ECharts 图表封装)] as HookChart
+    [records.js\n(数据处理工具)] as UtilRecord
+  }
+}
+
+cloud "后端微服务 API" {
+  [Spring Boot 主服务\n(8080端口)] as JavaBackend
+  [Python AI 服务\n(8000端口)] as PythonAI
+}
+
+' 依赖关系映射
+Router --> Views : 路由映射渲染
+Views --> Components : 组合
+Views --> API : 发起请求
+API --> Storage : 读取 Token
+API --> JavaBackend : RESTful 交互 (JSON/Multipart)
+API --> PythonAI : AI 问答/管理交互
+
+' 页面层级关系
+Login --> Router : 登录成功跳转
+Router --> IndexUser : Role = USER
+Router --> IndexAdministrer : Role = ADMIN
+
+IndexUser --> UserInfo
+IndexUser --> UserMaterial
+IndexUser --> UserNotice
+IndexUser --> UserProfile
+IndexUser --> UserAI
+
+IndexAdministrer --> AdminUsers
+IndexAdministrer --> AdminAudit
+IndexAdministrer --> AdminNotice
+IndexAdministrer --> AdminProfile
+IndexAdministrer --> AdminAI
+
+UserProfile --> HookChart : 调用图表渲染
+StudentProfile --> HookChart : 调用图表渲染
+
+@enduml

@@ -1,0 +1,11 @@
+model:
+  model_name_or_path: "Hello-SimpleAI/chatgpt-detector-roberta-chinese"
+  revision: "main"
+  cache_dir: "./model_cache"
+  device_map: "cpu" # Force CPU to avoid CUDA OOM if no GPU
+  torch_dtype: "float32" # Use float32 for CPU
+  max_length: 512
+
+server:
+  host: "0.0.0.0"
+  port: 8000

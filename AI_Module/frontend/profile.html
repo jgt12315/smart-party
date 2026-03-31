@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>我的主页 - 党建问答</title>
+    <style>
+
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #f9b978 0%, #ecf7a1 100%); padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: white; padding: 25px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2, h3 { color: #a30000; }
+        .btn-back { background: #6c757d; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; float: right; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #f8f9fa; padding: 10px; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        .recommend-btn { background: #cc0000; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-size: 1em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="btn-back">⬅️ 返回问答</a>
+        <h2>👤 我的主页</h2>
+
+        <div class="card" id="user-info">加载中...</div>
+
+        <div class="card">
+            <h3>✨ AI 个性化学习建议</h3>
+            <button class="recommend-btn" onclick="getRecommendation()">一键生成我的学习画像</button>
+            <div id="rec-content" style="white-space: pre-wrap; margin-top: 15px; background: #f9f9f9; padding: 15px; border-radius: 8px; display: none;"></div>
+        </div>
+
+        <div class="card">
+            <h3>📜 我的历史提问</h3>
+            <table>
+                <thead><tr><th>时间</th><th>我的提问</th><th>系统回答预览</th></tr></thead>
+                <tbody id="history-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API = "http://127.0.0.1:8000";
+        // 从 URL 获取用户 ID (模拟登录)
+        const storedUser = localStorage.getItem('currentUser');
+        let userId = 1; // 默认值
+if (storedUser) {
+            const user = JSON.parse(storedUser);
+            userId = user.id;
+        } else {
+            alert("请先登录！");
+            window.location.href = "index.html"; // 没登录就踢回去
+        }
+
+        // 加载所有数据
+        async function loadProfile() {
+            // 1. 加载用户信息
+            const userRes = await fetch(`${API}/api/user_info/${userId}`);
+            const user = await userRes.json();
+            document.getElementById('user-info').innerHTML = `
+                <p><b>姓名：</b>${user.name}</p>
+                <p><b>年级：</b>${user.grade}</p>
+                <p><b>专业：</b>${user.major}</p>
+            `;
+
+            // 2. 加载历史记录
+            const historyRes = await fetch(`${API}/api/user_history/${userId}`);
+            const history = await historyRes.json();
+            const tableBody = document.getElementById('history-table');
+            tableBody.innerHTML = history.map(h => `
+                <tr>
+                    <td>${new Date(h.created_at).toLocaleString()}</td>
+                    <td>${h.user_question}</td>
+                    <td style="color:#666">${h.ai_reply.substring(0, 20)}...</td>
+                </tr>
+            `).join('');
+        }
+
+        async function getRecommendation() {
+            const recDiv = document.getElementById('rec-content');
+            recDiv.style.display = 'block';
+            recDiv.innerText = "生成中...";
+            const res = await fetch(API + "/recommend", {
+                method: "POST", headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ user_id: userId })
+            });
+            const data = await res.json();
+            recDiv.innerText = data.content;
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

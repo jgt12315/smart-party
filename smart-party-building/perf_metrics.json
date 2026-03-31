@@ -1,0 +1,10 @@
+{
+  "total_requests": 50,
+  "success_rate": 66.0,
+  "avg_response_time": 95.25727503227465,
+  "p95_response_time": 116.09671115875244,
+  "p99_response_time": 132.00859546661377,
+  "min_response_time": 75.48093795776367,
+  "max_response_time": 124.28665161132812,
+  "tps": 524.8942926727561
+}

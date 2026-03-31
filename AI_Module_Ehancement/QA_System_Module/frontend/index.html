@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>智慧党建问答助手</title>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f9b978 0%, #ecf7a1 100%);
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 10px;
+        }
+
+        /* 顶部栏 */
+        .chat-container {
+            width: 100%; max-width: 600px; height: 90vh; background: #fff; border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); display: flex; flex-direction: column; overflow: hidden;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #cc0000 0%, #a30000 100%);
+            color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .admin-link {
+            color: rgba(255,255,255,0.9); text-decoration: none; border: 1px solid rgba(255,255,255,0.4);
+            padding: 5px 12px; border-radius: 15px; font-size: 0.85em; transition: 0.3s;display: inline-block; cursor: pointer;
+        }
+        .admin-link:hover { background: rgba(255,255,255,0.2); }
+
+          /* 模拟身份栏  */
+        .sim-bar { background: #fff3cd; padding: 10px; text-align: center; border-bottom: 1px solid #ffeeba; font-size: 0.9em; flex-shrink: 0;display: flex; justify-content: center; align-items: center; gap: 10px;}
+        .sim-bar select { padding: 4px 8px; border-radius: 4px; border: 1px solid #d6d8db; margin-left: 5px; cursor: pointer;font-weight: bold; color: #333; outline: none;}
+
+       /* 聊天区 */
+        .chat-messages { flex: 1; overflow-y: auto; padding: 20px; background: #f8f9fa; display: flex; flex-direction: column; gap: 15px; }
+        .message { display: flex; flex-direction: column; max-width: 85%; }
+        .message-bubble { padding: 12px 16px; border-radius: 12px; line-height: 1.5; font-size: 0.95em; }
+        .message.bot .message-bubble { background: #fff; border: 1px solid #ddd; border-bottom-left-radius: 2px; }
+        .message.user { align-self: flex-end; }
+        .message.user .message-bubble { background: #d4a5f5; border-bottom-right-radius: 2px; }
+        .message-info { font-size: 0.75em; color: #999; margin-top: 5px; display: flex; gap: 8px; }
+
+         /* 工具栏 */
+        .chat-toolbar { padding: 8px 15px; background: #fff; border-top: 1px solid #eee; display: none; }
+        .recommend-btn { background: #e3f2fd; color: #1565c0; border: none; padding: 6px 12px; border-radius: 20px; cursor: pointer; }
+
+          /* 输入框 */
+        .chat-input-area { background: #fff; padding: 15px; display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 25px; outline: none; }
+        button#sendBtn { padding: 0 25px; background: #cc0000; color: white; border: none; border-radius: 25px; cursor: pointer; }
+        button:disabled { background: #ccc !important; cursor: not-allowed; }
+
+        /* 弹窗样式 */
+        .comment-box { display: none; margin-top: 8px; padding: 10px; background: #fdfdfd; border: 1px solid #eee; border-radius: 8px; }
+        .comment-box input { width: 100%; padding: 6px; border: 1px solid #ddd; margin-bottom: 5px; }
+        .feedback-actions button { border: none; background: none; cursor: pointer; margin-right: 5px; color: #ccc; font-size: 1.1em;}
+        .loading span { display: inline-block; width: 6px; height: 6px; background: #999; border-radius: 50%; margin: 0 2px; animation: bounce 0.6s infinite alternate; }
+        @keyframes bounce { to { transform: translateY(-6px); opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- 头部 -->
+        <div class="chat-header">
+            <h1 style="font-size:1.2em; margin:0">🎓 党建问答助手</h1>
+            <div id="header-actions">
+            </div>
+        </div>
+
+        <!-- 模拟身份切换 -->
+        <div class="sim-bar" id="sim-bar">
+            <span>🔧 模拟身份登录</span>
+            <select id="simUserSelect" onchange="handleSimAction(this.value)" >
+                <option value="">-- 请选择 --</option>
+            </select>
+
+        </div>
+
+        <!-- 聊天区域 -->
+        <div class="chat-messages" id="msgs">
+            <div class="message bot"><div class="message-bubble">👋 你好！我是党建智能助手。请登录后提问。</div></div>
+        </div>
+
+        <!-- 工具栏  -->
+        <div class="chat-toolbar" id="toolbar">
+            <button class="recommend-btn" onclick="getRecommendation()">✨ 学习建议</button>
+        </div>
+
+        <!-- 输入框 -->
+        <div class="chat-input-area">
+            <input type="text" id="questionInput" placeholder="🚫 请先登录..." disabled />
+            <button id="sendBtn" onclick="sendMessage()" disabled>发送</button>
+        </div>
+    </div>
+
+    <!-- 推荐弹窗  -->
+    <div id="rec-modal" style="display:none; position:fixed; top:15%; left:10%; right:10%; background:white; padding:20px; border-radius:12px; box-shadow:0 0 30px rgba(0,0,0,0.3); z-index:1000; max-height:70vh; overflow-y:auto;">
+        <h3 style="color:#cc0000; margin-bottom:10px; border-bottom:1px solid #eee; padding-bottom:10px;">📚 学习建议</h3>
+        <div id="rec-content" style="white-space: pre-wrap; line-height: 1.6;">生成中...</div>
+        <button onclick="document.getElementById('rec-modal').style.display='none'" style="margin-top:15px; width:100%; padding:10px; background:#f1f1f1; border:none; cursor:pointer;">关闭</button>
+    </div>
+
+    <script>
+        const API = "http://127.0.0.1:8000";
+        let currentUser = null;
+
+        // 1. 初始化逻辑
+        window.onload = function() {
+            loadSimUsers(); // 加载下拉框
+
+             const storedUser = localStorage.getItem('currentUser');
+
+               if (storedUser) {
+                // === 有缓存恢复登录状态 ===
+                   try {
+                       currentUser = JSON.parse(storedUser);
+                       if (!currentUser || !currentUser.id || !currentUser.role)  {
+                        throw new Error("缓存数据损坏");
+                    }
+                       console.log("自动登录成功:", currentUser);
+                       document.getElementById('msgs').innerHTML = ''; // 清空欢迎语
+                       if (currentUser.role === 'admin') {
+                           renderAdminView();
+                       } else {
+                           renderUserView();
+                       }
+                       //恢复用户历史对话
+                       loadChatHistory(currentUser.id);
+
+                   // 延迟选中下拉框
+                    setTimeout(() => {
+                         const sel = document.getElementById('simUserSelect');
+                        if(sel) sel.value = `${currentUser.role}|${currentUser.id}|${currentUser.name}`;
+                    }, 500);
+
+                   }catch(e) {
+                       console.warn("⚠️ 缓存异常，清空并重置为游客", e);
+                       localStorage.removeItem('currentUser');
+                       renderGuestView();
+                   }
+            } else {
+                // === 未登录 游客 ===
+                renderGuestView();
+            }
+        };
+
+        // --- 视图渲染 ---
+        function renderUserView() {
+            document.getElementById('header-actions').innerHTML = `
+                <a href="#" onclick="clearChat()" class="admin-link" title="清空当前对话" style="margin-right:5px">清空当前对话</a>
+                <a href="#" onclick="goToProfile()" class="admin-link">👤我的</a>
+                <a href="#" onclick="logout()" class="admin-link" style="background:#dc3545;margin-left:5px">退出</a>
+            `;
+            addMsg(`✅ 欢迎回来，${currentUser.name || '同学'}！`, "bot");
+            enableInput(true);
+            document.getElementById('toolbar').style.display = "block";
+        }
+
+        function renderAdminView() {
+            document.getElementById('header-actions').innerHTML = `
+                <a href="admin.html" target="_blank" class="admin-link">⚙️ 进入后台</a>
+                <a href="#" onclick="logout()" class="admin-link" style="background:#dc3545;margin-left:5px">退出</a>
+            `;
+            addMsg(`👋 管理员 ${currentUser.name} 您好！请点击右上角进入后台。`, "bot");
+            enableInput(false, "管理员请使用后台系统...");
+            document.getElementById('toolbar').style.display = "none";
+        }
+
+        function renderGuestView() {
+            document.getElementById('header-actions').innerHTML = `<a href="#" class="header-link" style="color:rgba(255,255,255,0.8); font-size:0.9em">未登录</>`;
+            enableInput(false, "🚫 请先登录后提问...");
+            document.getElementById('toolbar').style.display = "none";
+
+        }
+
+
+        function enableInput(enable, placeholder="请输入问题...") {
+            const input = document.getElementById('questionInput');
+            const btn = document.getElementById('sendBtn');
+            input.disabled = !enable;
+            input.placeholder = placeholder;
+            input.style.backgroundColor = enable ? "white" : "#f5f5f5";
+            btn.disabled = !enable;
+            btn.style.backgroundColor = enable ? "#cc0000" : "#ccc";
+        }
+
+        // --- 聊天记录持久化逻辑 ---
+
+        function loadChatHistory(userId) {
+            const history = JSON.parse(localStorage.getItem(`chat_history_${userId}`)) || [];
+            const msgsDiv = document.getElementById('msgs');
+            msgsDiv.innerHTML = ''; // 先清空
+
+            if (history.length === 0) {
+                addMsg(`✅ 欢迎回来，${currentUser.name}！`, "bot", false);
+            } else {
+                history.forEach(item => {
+                    if (item.type === 'user') {
+                        addMsg(item.content, 'user', false);
+                    } else if (item.type === 'bot') {
+                        // 机器人消息稍微复杂，因为有HTML结构
+                        restoreBotMsg(item.data);
+                    }
+                });
+                // 加一条分隔线提示
+                const sep = document.createElement('div');
+                sep.style.textAlign = 'center'; sep.style.fontSize='0.8em'; sep.style.color='#ccc'; sep.style.margin='10px 0';
+                sep.innerText = '—— 以上是历史记录 ——';
+                msgsDiv.appendChild(sep);
+            }
+        }
+
+        function saveChatHistory(type, content) {
+            if (!currentUser) return;
+            const key = `chat_history_${currentUser.id}`;
+            let history = JSON.parse(localStorage.getItem(key)) || [];
+            history.push({ type, content });
+            localStorage.setItem(key, JSON.stringify(history));
+        }
+
+        function saveBotHistory(data) {
+             if (!currentUser) return;
+             const key = `chat_history_${currentUser.id}`;
+             let history = JSON.parse(localStorage.getItem(key)) || [];
+             history.push({ type: 'bot', data: data });
+             localStorage.setItem(key, JSON.stringify(history));
+        }
+
+        function clearChat() {
+            if(confirm("确定要清空当前对话吗？")) {
+                localStorage.removeItem(`chat_history_${currentUser.id}`);
+                document.getElementById('msgs').innerHTML = '';
+                addMsg("对话已清空。", "bot", false);
+            }
+        }
+
+        // 3. 模拟登录逻辑
+        function loadSimUsers() {
+            fetch(API + "/api/users_list").then(r=>r.json()).then(users => {
+                const sel = document.getElementById('simUserSelect');
+              sel.innerHTML = '';
+
+                // 1. 添加一个默认提示
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = "";
+                defaultOpt.text = "点击切换身份";
+                sel.appendChild(defaultOpt);
+
+                // 2.添加后台入口选项
+                const adminEntry = document.createElement('option');
+                adminEntry.value = "GO_TO_ADMIN";
+                adminEntry.text = "🛠️ >>> 管理员 <<<";
+                adminEntry.style.fontWeight = "bold";
+                sel.appendChild(adminEntry);
+
+                // 3. 添加分割线
+                const separator = document.createElement('option');
+                separator.disabled = true;
+                separator.text = "──────────────";
+                sel.appendChild(separator);
+
+                // 4. 添加真实用户
+                users.forEach(u => {
+                    const r = u.role === 'ADMIN' ? 'admin' : 'user';
+                    const val = `${r}|${u.id}|${u.name}`;
+                    const major = u.major || '无专业';
+                    const grade = u.grade || '无年级';
+                    const opt = document.createElement('option');
+                    opt.value = val
+                    opt.text = `${u.name} (${u.grade} - ${u.major })`;
+
+                    sel.appendChild(opt);
+                });
+            })
+            .catch(e => {
+                console.error(e);
+                 document.getElementById('simUserSelect').innerHTML = '<option>连接失败</option>';
+            });
+        }
+
+
+          function handleSimAction(val) {
+            if(!val) return;
+
+            // 1. 如果选的是“进入后台”
+            if (val === "GO_TO_ADMIN") {
+                window.open('admin.html', '_blank'); // 新窗口打开后台
+                // 重置下拉框
+                document.getElementById('simUserSelect').value = "";
+                return;
+            }
+            const parts = val.split('|');
+            // 安全检查：确保切割出3部分
+            if (parts.length < 3) {
+                alert("用户数据格式错误，请检查数据库");
+                return;
+            }
+
+            // 2. 如果选的是用户，执行登录
+            const role = parts[0];
+            const id = parseInt(parts[1]);
+            const name = parts[2];
+            currentUser = { id: id, role: role, name: name };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+            // 刷新页面，应用新身份
+            location.reload();
+        }
+
+
+        function logout() {
+            if(confirm("确定要退出吗？")) {
+                localStorage.removeItem('currentUser'); // 清除存储
+                location.reload(); // 刷新页面
+            }
+        }
+
+        // 4. 业务逻辑
+        function goToProfile() {
+            window.location.href = `profile.html`;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('questionInput');
+            const q = input.value.trim();
+            if(!q) return;
+            input.value = '';
+            addMsg(q, 'user',true);
+            const loadId = addLoading();
+            try {
+                const res = await fetch(API + "/ask", {
+                    method: "POST", headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ question: q, user_id: currentUser.id })
+                });
+                const data = await res.json();
+                removeLoading(loadId);
+                addBotResponse(data,true);
+            } catch(e) {
+                removeLoading(loadId);
+                addMsg("❌ 网络错误", 'bot',false);
+            }
+        }
+
+        async function getRecommendation() {
+            document.getElementById('rec-modal').style.display='block';
+            document.getElementById('rec-content').innerText = "分析中...";
+            const res = await fetch(API+"/recommend", {method:"POST", headers:{'Content-Type':'application/json'}, body:JSON.stringify({user_id: currentUser.id})});
+            const d = await res.json();
+            document.getElementById('rec-content').innerText = d.content;
+        }
+
+        // --- 辅助UI函数  ---
+        function addMsg(txt, type,isSave) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.innerHTML = `<div class="message-bubble">${txt}</div>`;
+            document.getElementById('msgs').appendChild(div);
+            scrollToBottom();
+            if (isSave === true && currentUser) {
+                saveChatHistory(type, txt);
+            }
+              }
+
+
+        function addLoading() {
+            const id = 'l-'+Date.now();
+            const div = document.createElement('div'); div.id = id; div.className = 'message bot';
+            div.innerHTML = `<div class="message-bubble loading"><span></span><span></span><span></span></div>`;
+            document.getElementById('msgs').appendChild(div);
+            scrollToBottom();
+            return id;
+        }
+        function removeLoading(id) { const el = document.getElementById(id); if(el) el.remove(); }
+        function scrollToBottom() { const el = document.getElementById('msgs'); el.scrollTop = el.scrollHeight; }
+
+        function addBotResponse(data,isSave) {
+            const div = document.createElement('div'); div.className = 'message bot'; const uid = Date.now() + Math.random().toString().slice(2,5);;
+            div.innerHTML = `
+                <div class="message-bubble">${data.answer.replace(/\n/g, '<br>')}</div>
+                <div class="message-info"><span>📍 ${data.source}</span><span>🎯 ${(data.score*100).toFixed(0)}%</span>
+                <div class="feedback-actions" id="btns-${uid}">
+                    <button onclick="openFeedback('${uid}', ${data.record_id}, 1)">👍</button>
+                    <button onclick="openFeedback('${uid}', ${data.record_id}, 0)">👎</button>
+                </div></div>
+                <div id="box-${uid}" class="comment-box">
+                    <input id="input-${uid}" placeholder="评价...">
+                    <div class="btn-group"><button class="btn-mini" style="background:#cc0000;color:white;flex:1" onclick="submitFeedback('${uid}',false)">提交</button><button class="btn-mini" style="background:#999;color:white;flex:1" onclick="submitFeedback('${uid}',true)">跳过</button></div>
+                    <input type="hidden" id="val-${uid}"><input type="hidden" id="rid-${uid}" value="${data.record_id}">
+                </div>`;
+            document.getElementById('msgs').appendChild(div); scrollToBottom();
+
+            if (isSave === true && currentUser) {
+                saveBotHistory(data);
+            }
+        }
+         // 恢复历史记录里的机器人消息
+        function restoreBotMsg(data) {
+            // 复用 addBotResponse 的渲染逻辑，但不再次保存
+            addBotResponse(data, false);
+        }
+
+        function openFeedback(uid, rid, val) {
+            if(!rid) return alert("无法评价");
+            document.getElementById(`val-${uid}`).value = val;
+            const btns = document.getElementById(`btns-${uid}`).querySelectorAll('button');
+            btns[0].style.color = val===1?'green':'#ccc'; btns[1].style.color = val===0?'red':'#ccc';
+            document.getElementById(`box-${uid}`).style.display='block';
+        }
+        async function submitFeedback(uid, skip) {
+            const rid = document.getElementById(`rid-${uid}`).value;
+            const val = document.getElementById(`val-${uid}`).value;
+            const cmt = document.getElementById(`input-${uid}`).value;
+            await fetch(API+"/feedback", {method:"POST",headers:{'Content-Type':'application/json'}, body:JSON.stringify({qa_id:rid, is_helpful:parseInt(val), comment:skip?"":cmt})});
+            document.getElementById(`box-${uid}`).innerHTML = "<small style='color:#999'>✅ 已反馈</small>";
+        }
+        document.getElementById('questionInput').addEventListener('keypress', (e)=>{if(e.key==='Enter') sendMessage()});
+    </script>
+</body>
+</html>

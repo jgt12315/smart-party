@@ -1,0 +1,65 @@
+graph TD
+    %% 样式定义
+    classDef frontend fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#1565C0
+    classDef views fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px
+    classDef common fill:#FFF3E0,stroke:#388E3C,stroke-width:1px
+    classDef storage fill:#FFF8E1,stroke:#F57C00,stroke-width:2px
+    classDef api fill:#FCE4EC,stroke:#C2185B,stroke-width:2px
+    classDef backend fill:#F3E5F5,stroke:#880E4F,stroke-width:2px
+
+    subgraph FrontendApp ["前端应用 (Vue 3 + Vite)"]
+        direction TB
+
+        subgraph Core ["核心机制"]
+            Router["路由管理 (Vue Router)"]:::frontend
+            Storage["状态管理 (Session/LocalStorage)"]:::storage
+            API["请求层 (Fetch API)"]:::api
+        end
+
+        subgraph Views ["视图模块 (Views)"]
+            direction TB
+            Login["LoginRegister.vue (登录注册)"]:::common
+            
+            subgraph UserClient ["学生端 (IndexUser)"]
+                UserInfo["UserMemberInfo (信息完善)"]:::views
+                UserMat["MaterialSubmit (材料提交)"]:::views
+                UserNot["InfoView (通知查看)"]:::views
+                UserProf["UserProfile (个人画像)"]:::views
+                UserAI["AiChat (智能问答)"]:::views
+            end
+
+            subgraph AdminClient ["管理端 (IndexAdministrer)"]
+                AdmUsers["AdminUsers (用户管理)"]:::views
+                AdmAudit["MaterialAudit (材料审核)"]:::views
+                AdmNot["InfoPublish (信息发布)"]:::views
+                AdmProf["StudentProfile (学生画像)"]:::views
+                AdmAI["AiManagement (AI后台)"]:::views
+            end
+        end
+
+        subgraph Utils ["工具与图表"]
+            Hooks["useGrowthChart.ts (ECharts)"]:::common
+            Echarts["ECharts 渲染引擎"]:::common
+        end
+    end
+
+    subgraph BackendServices ["后端微服务群"]
+        Java["Spring Boot 服务 (8080)"]:::backend
+        Python["Python AI 服务 (8000)"]:::backend
+    end
+
+    %% 关联关系
+    Router -->|跳转| Login
+    Login -->|鉴权成功| Router
+    Router -->|Role: USER| UserClient
+    Router -->|Role: ADMIN| AdminClient
+
+    UserProf --> Hooks
+    AdmProf --> Hooks
+    Hooks --> Echarts
+
+    Views --> API
+    API <-->|读取/写入 Token| Storage
+
+    API <-->|RESTful JSON| Java
+    API <-->|代理/直连| Python

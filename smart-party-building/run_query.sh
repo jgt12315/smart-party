@@ -1,0 +1,1 @@
+mysql -uroot -proot123456 party_db < /tmp/query.sql

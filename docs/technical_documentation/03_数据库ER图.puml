@@ -1,0 +1,229 @@
+@startuml
+left to right direction
+skinparam linetype ortho
+hide methods
+hide stereotypes
+
+entity "users" as users {
+*id : BIGINT <<PK, NOT NULL>>
+*username : VARCHAR(64) <<UNIQUE, NOT NULL>>
+name : VARCHAR <<NULL>>
+*password : VARCHAR(128)
+*role : VARCHAR(16)
+branch : VARCHAR
+studentNumberHash : VARCHAR <<UNIQUE, NULL>>
+className : VARCHAR
+major : VARCHAR
+politic : VARCHAR
+*profileCompleted : BOOLEAN
+*deactivated : BOOLEAN
+deactivatedAt : VARCHAR
+registeredAt : VARCHAR
+lastLoginAt : VARCHAR
+contact : VARCHAR
+created_at : TIMESTAMP
+}
+
+entity "user_details" as user_details {
+*id : BIGINT <<PK, NOT NULL>>
+*user_id : BIGINT <<FK, UNIQUE, NOT NULL>>
+gender : VARCHAR <<NULL>>
+nation : VARCHAR
+nativeProvince : VARCHAR
+nativeCity : VARCHAR
+nativeDistrict : VARCHAR
+idCard : VARCHAR
+birthday : VARCHAR
+phone : VARCHAR
+homeAddress : VARCHAR
+leagueMember : BOOLEAN
+party_post : VARCHAR
+join_party_time : VARCHAR
+extra_info : JSON
+}
+
+entity "materials" as materials {
+*id : BIGINT <<PK, NOT NULL>>
+userId : BIGINT <<FK, NULL>>
+*username : VARCHAR(64) <<NOT NULL>>
+*type : VARCHAR(32)
+*url : VARCHAR(255)
+*status : VARCHAR(16)
+score : INT
+comment : VARCHAR(255)
+created_at : TIMESTAMP
+ai_rate : DOUBLE
+ai_check_status : VARCHAR(20)
+}
+
+entity "upload_records" as upload_records {
+*id : BIGINT <<PK, NOT NULL>>
+*user_id : BIGINT <<FK, NOT NULL>>
+*username : VARCHAR(64) <<NOT NULL>>
+*filename : VARCHAR(255)
+*size : BIGINT
+*status : VARCHAR(8)
+type : VARCHAR(64)
+url : VARCHAR(255)
+time : TIMESTAMP
+}
+
+entity "notices" as notices {
+*id : BIGINT <<PK, NOT NULL>>
+type : VARCHAR <<NULL>>
+title : VARCHAR
+content : TEXT
+publishScope : VARCHAR
+selectedBranches : TEXT
+status : VARCHAR
+publishTime : DATETIME
+expireTime : DATETIME
+scheduleTime : DATETIME
+createTime : DATETIME
+publisher : VARCHAR
+attachments : TEXT
+}
+
+entity "growth_records" as growth_records {
+*id : BIGINT <<PK, NOT NULL>>
+userId : BIGINT <<FK, NULL>>
+year : INT <<NULL>>
+ideologicalScore : INT
+academicScore : INT
+practiceScore : INT
+modelScore : INT
+massBaseScore : INT
+tags : VARCHAR(500)
+summary : TEXT
+createdAt : DATETIME
+}
+
+entity "profile_modification_applications" as profile_modification_applications {
+*id : BIGINT <<PK, NOT NULL>>
+*user_id : BIGINT <<FK, NOT NULL>>
+*apply_time : DATETIME <<NOT NULL>>
+*status : VARCHAR(20)
+reject_reason : TEXT
+reason : TEXT
+before_data : JSON
+after_data : JSON
+attachments : TEXT
+review_time : DATETIME
+reviewer_id : BIGINT <<FK, NULL>>
+}
+
+entity "data_sync_logs" as data_sync_logs {
+*id : BIGINT <<PK, NOT NULL>>
+*sync_time : DATETIME <<NOT NULL>>
+source_type : VARCHAR(40)
+application_id : BIGINT <<FK, NULL>>
+user_id : BIGINT <<FK, NULL>>
+*status : VARCHAR(40)
+*discrepancy_count : INT
+report : TEXT
+}
+
+entity "profile_review_messages" as profile_review_messages {
+*id : BIGINT <<PK, NOT NULL>>
+*application_id : BIGINT <<FK, NOT NULL>>
+*user_id : BIGINT <<FK, NOT NULL>>
+*payload : TEXT <<NOT NULL>>
+*status : VARCHAR(20)
+*retry_count : INT
+*next_retry_time : DATETIME
+sent_time : DATETIME
+last_error : TEXT
+*create_time : DATETIME
+}
+
+entity "distributed_locks" as distributed_locks {
+*lock_key : VARCHAR(120) <<PK, NOT NULL>>
+*owner_token : VARCHAR(64) <<NOT NULL>>
+*expire_time : DATETIME
+}
+
+entity "student_portraits" as student_portraits {
+*id : BIGINT <<PK, NOT NULL>>
+user_id : BIGINT <<FK, NULL>>
+*student_number : VARCHAR(32) <<UNIQUE, NOT NULL>>
+*name : VARCHAR(50) <<NOT NULL>>
+*term : VARCHAR(20) <<UNIQUE, NOT NULL>>
+*gpa : DECIMAL(8,2)
+*gpa_percent : DECIMAL(8,2)
+*volunteer_hours : DECIMAL(8,2)
+*volunteer_score : DECIMAL(8,2)
+*material_score : DECIMAL(8,2)
+*activity_score : DECIMAL(8,2)
+*reward_punishment_score : DECIMAL(8,2)
+*composite_score : DECIMAL(8,2)
+*academic_tag : VARCHAR(30)
+*volunteer_tag : VARCHAR(30)
+*material_tag : VARCHAR(30)
+*comprehensive_tag : VARCHAR(30)
+tag_snapshot : TEXT
+source_file_name : VARCHAR(120)
+*imported_at : DATETIME
+*updated_at : DATETIME
+}
+
+entity "student_portrait_weights" as student_portrait_weights {
+*id : BIGINT <<PK, NOT NULL>>
+*weight_code : VARCHAR(40) <<UNIQUE, NOT NULL>>
+*weight_name : VARCHAR(50) <<NOT NULL>>
+*weight_value : DECIMAL(8,4)
+*enabled : BOOLEAN
+*updated_at : DATETIME
+}
+
+entity "knowledge_base" as knowledge_base {
+*id : INT(11) <<PK, NOT NULL>>
+*question : TEXT <<NOT NULL>>
+*answer : TEXT
+category : VARCHAR(50)
+tags : VARCHAR(200)
+source : VARCHAR(200)
+created_at : DATETIME
+similar_questions : TEXT
+}
+
+entity "qa_records" as qa_records {
+*id : INT(11) <<PK, NOT NULL>>
+user_question : TEXT <<NULL>>
+matched_question : TEXT
+score : FLOAT
+created_at : DATETIME
+user_id : BIGINT <<FK, NULL>>
+result_type : VARCHAR(100)
+sensitive_flag : TINYINT(1)
+ai_reply : TEXT
+}
+
+entity "user_feedback" as user_feedback {
+*id : INT(11) <<PK, NOT NULL>>
+qa_id : INT(11) <<FK, NULL>>
+is_helpful : TINYINT(1) <<NULL>>
+comment : TEXT
+created_at : DATETIME
+}
+
+users ||--o| user_details : "logical FK user_details.user_id -> users.id"
+users ||--o{ materials : "logical FK materials.userId -> users.id"
+users ||--o{ upload_records : "FK upload_records.user_id -> users.id"
+users ||--o{ growth_records : "logical FK growth_records.userId -> users.id"
+users ||--o{ profile_modification_applications : "logical FK user_id -> users.id"
+users ||--o{ profile_modification_applications : "logical FK reviewer_id -> users.id"
+users ||--o{ data_sync_logs : "logical FK user_id -> users.id"
+users ||--o{ profile_review_messages : "logical FK user_id -> users.id"
+users ||--o{ student_portraits : "logical FK user_id -> users.id"
+users ||--o{ qa_records : "logical FK user_id -> users.id"
+
+profile_modification_applications ||--o{ data_sync_logs : "logical FK application_id -> id"
+profile_modification_applications ||--o{ profile_review_messages : "logical FK application_id -> id"
+
+qa_records ||--o{ user_feedback : "logical FK qa_id -> id"
+
+note bottom of student_portraits
+联合唯一约束：uk_student_portraits_student_term (student_number, term)
+end note
+
+@enduml

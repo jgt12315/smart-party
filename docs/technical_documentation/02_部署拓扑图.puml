@@ -1,0 +1,105 @@
+@startuml
+title 智慧党建系统部署拓扑图（现状 + 目标）
+
+top to bottom direction
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+package "DEV 开发环境\n已落地" {
+  node "开发机 / Windows" as DEVHOST {
+    component "start.bat / stop.bat" as DEVSCRIPT
+    node "Docker Compose" as DEVCOMPOSE {
+      component "frontend\nNginx:8081" as DEVFE
+      component "backend\nSpring Boot:8080" as DEVBE
+      component "ai-service\nFastAPI:8000" as DEVAI
+      component "ai-detection\nFastAPI:8002" as DEVAID
+      database "mysql:3306" as DEVDB
+      folder "uploads" as DEVUP
+    }
+  }
+}
+
+package "TEST 测试环境\n仓库未落地，建议补齐" {
+  node "测试主机 / K8s Namespace" as TESTHOST {
+    component "CI 部署触发" as TESTCI
+    component "frontend" as TESTFE
+    component "backend" as TESTBE
+    component "ai-service" as TESTAI
+    component "ai-detection" as TESTAID
+    database "MySQL / 测试库" as TESTDB
+  }
+}
+
+package "UAT 预发环境\n仓库未落地，建议补齐" {
+  node "预发集群" as UATHOST {
+    component "Ingress / Nginx" as UATING
+    component "frontend" as UATFE
+    component "backend" as UATBE
+    component "ai-service" as UATAI
+    component "ai-detection" as UATAID
+    database "MySQL / 预发库" as UATDB
+  }
+}
+
+package "PROD 生产环境\n仓库未落地，建议补齐" {
+  cloud "公网 / 校园网入口" as INTERNET
+  node "生产集群" as PRODHOST {
+    component "TLS Ingress" as PRODING
+    component "frontend-v1 / frontend-v2" as PRODFE
+    component "backend-v1 / backend-v2" as PRODBE
+    component "ai-service" as PRODAI
+    component "ai-detection" as PRODAID
+    database "MySQL 主库" as PRODDB
+    collections "对象存储 / 文件卷" as PRODUP
+    component "监控告警" as PRODMON
+  }
+}
+
+DEVSCRIPT --> DEVCOMPOSE
+DEVFE --> DEVBE
+DEVBE --> DEVAI
+DEVBE --> DEVAID
+DEVBE --> DEVDB
+DEVBE --> DEVUP
+DEVAI --> DEVDB
+DEVAID --> DEVUP
+
+TESTCI --> TESTFE
+TESTCI --> TESTBE
+TESTBE --> TESTAI
+TESTBE --> TESTAID
+TESTBE --> TESTDB
+
+UATING --> UATFE
+UATING --> UATBE
+UATBE --> UATAI
+UATBE --> UATAID
+UATBE --> UATDB
+
+INTERNET --> PRODING
+PRODING --> PRODFE
+PRODING --> PRODBE
+PRODBE --> PRODAI
+PRODBE --> PRODAID
+PRODBE --> PRODDB
+PRODBE --> PRODUP
+PRODMON --> PRODBE
+PRODMON --> PRODDB
+
+note right of PRODING
+建议灰度策略：
+- Header / Cookie 分流
+- 5% -> 25% -> 50% -> 100%
+- 保留旧版回滚窗口
+end note
+
+note bottom of PRODHOST
+建议补齐：
+- K8s Deployment / Service / Ingress
+- Secret / ConfigMap
+- SSL 证书托管
+- 自动化 CI/CD
+- 监控与告警
+end note
+
+@enduml

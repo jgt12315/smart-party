@@ -1,0 +1,9 @@
+torch==2.0.1+cpu
+transformers==4.30.2
+tokenizers==0.13.3
+fastapi==0.95.2
+uvicorn==0.22.0
+pyyaml==6.0
+accelerate==0.20.3
+scipy
+numpy<2.0

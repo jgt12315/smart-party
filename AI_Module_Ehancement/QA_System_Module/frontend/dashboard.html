@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>数据看板</title>
+    <!-- 引入 ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f9b978 0%, #ecf7a1 100%);
+            padding: 20px; min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: #a30000; }
+        .btn-back  {
+            background:#a30000 ; color: white; padding:8px 15px; border: none;
+            border-radius: 5px; font-weight: bold; cursor: pointer; text-decoration: none; font-size: 14px;
+        }
+
+        /* 卡片样式 */
+        .card { background: rgba(255,255,255,0.95); padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        /* 顶部数字 grid */
+        .num-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; }
+        .num-val { font-size: 2.5em; font-weight: bold; color: #cc0000; }
+        .num-label { color: #666; }
+
+        /* 图表区域布局 */
+        .chart-section { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .chart-box { height: 300px; }
+
+        /* 表格样式 */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #f8f9fa; color: #333; padding: 10px; text-align: left; font-size: 0.9em;}
+        td { padding: 8px 10px; border-bottom: 1px solid #eee; font-size: 0.9em; }
+        .rank-1 { color: red; font-weight: bold; }
+        .rank-2 { color: #ff9800; font-weight: bold; }
+        .rank-3 { color: #2196F3; font-weight: bold; }
+
+        /* 分年级展示区 */
+        .grade-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .grade-col { background: #fff; border: 1px solid #eee; padding: 10px; border-radius: 8px; }
+        .grade-title { font-weight: bold; border-bottom: 2px solid #cc0000; padding-bottom: 5px; margin-bottom: 10px; color: #333; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+        <h2>数据看板</h2>
+        <div style="display:flex; gap: 10px;" >
+            <a href="admin.html" class="btn-back">返回管理后台</a>
+            <button onclick="logout()" class="btn-back" style="background-color: #343a40;">退出登录</button>
+
+
+        </div>
+    </div>
+
+
+        <div class="card num-grid">
+            <div>
+                <div class="num-label">📚 知识库总条目</div>
+                <div class="num-val" id="kb_count">-</div>
+            </div>
+            <div>
+                <div class="num-label">💬 累计师生提问</div>
+                <div class="num-val" id="total_ask">-</div>
+            </div>
+        </div>
+
+        <!-- 2. 全局热门 vs 年级分布 -->
+        <div class="chart-section">
+            <!-- 左边：各年级提问占比（扇形图） -->
+            <div class="card">
+                <h3>各年级活跃度分布</h3>
+                <div id="pieChart" class="chart-box"></div>
+            </div>
+
+            <!-- 右边：全体热门问题 TOP 5 -->
+            <div class="card">
+                <h3>🔥 全校最关注问题 TOP 5</h3>
+                <table id="globalTable">
+                    <thead><tr><th>排名</th><th>问题内容</th><th>提问次数</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. 分年级详细关注点 -->
+        <div class="card">
+            <h3>🎓 各年级关注问题</h3>
+            <p style="color:#666; font-size:0.85em; margin-bottom:15px">各年级学生的高频提问</p>
+            <div class="grade-columns" id="gradeContainer">
+
+                <div style="text-align:center; width:100%; color:#999">暂无数据...</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+        // 初始化 ECharts 图表
+        const pieChart = echarts.init(document.getElementById('pieChart'));
+
+        // 获取数据
+        fetch("http://127.0.0.1:8000/api/stats")
+        .then(r => r.json())
+        .then(data => {
+            // 1. 填充顶部数字
+            document.getElementById('kb_count').innerText = data.kb_count || 0;
+            document.getElementById('total_ask').innerText = data.total_ask || 0;
+
+            // 2. 渲染扇形图 (年级分布)
+            const pieData = (data.grade_counts || []).map(i => ({ value: i.count, name: i.grade }));
+            pieChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { bottom: '0%' },
+                series: [{
+                    name: '提问分布', type: 'pie', radius: ['40%', '70%'],
+                    data: pieData, itemStyle: { borderRadius: 5 }
+                }]
+            });
+
+            // 3. 渲染全体热门表格
+            const globalTb = document.getElementById('globalTable').querySelector('tbody');
+            globalTb.innerHTML = "";
+            (data.global_hot || []).forEach((item, index) => {
+                const rankClass = index < 3 ? `rank-${index+1}` : '';
+                globalTb.innerHTML += `
+                    <tr>
+                        <td><span class="${rankClass}">${index+1}</span></td>
+                        <td>${item.matched_question}</td>
+                        <td>${item.count}</td>
+                    </tr>`;
+            });
+
+            // 4. 渲染分年级关注点
+            const gradeContainer = document.getElementById('gradeContainer');
+            gradeContainer.innerHTML = ""; // 先清空容器
+
+            // 获取后端返回的所有年级 (keys)
+            const grades = Object.keys(data.grade_hot_map || {});
+
+            if (grades.length === 0) {
+                gradeContainer.innerHTML = "<div style='text-align:center; width:100%; color:#999'>暂无分年级数据</div>";
+            } else {
+                // 定义一个固定的排序
+                const gradeOrder = ["大一", "大二", "大三", "大四", "研一", "研二", "研三"];
+
+                // 按照固定的顺序来循环和渲染
+                gradeOrder.forEach(grade => {
+                    // 检查后端返回的数据里有没有这个年级
+                    if (data.grade_hot_map[grade]) {
+
+                        let rowsHtml = ""; // 用来拼接这个年级的所有问题行
+
+                        // 循环这个年级的所有问题
+                        data.grade_hot_map[grade].forEach((q, idx) => {
+                            rowsHtml += `
+                                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.9em; border-bottom:1px dashed #eee; padding-bottom:5px;">
+                                    <span style="color:#333; flex:1; padding-right:5px;">${idx+1}. ${q.matched_question}</span>
+                                    <span style="color:#cc0000; font-weight:bold; white-space:nowrap;">${q.count}次</span>
+                                </div>`;
+                        });
+
+                        // 把拼接好的所有行，一次性加入到容器中
+                        gradeContainer.innerHTML += `
+                            <div class="grade-col">
+                                <div class="grade-title">📌 ${grade}</div>
+                                ${rowsHtml}
+                            </div>`;
+                    }
+                });
+            }
+        })
+        .catch(err => {
+            console.error("加载Dashboard数据失败:", err);
+
+            document.getElementById('gradeContainer').innerHTML = "<div style='text-align:center; color:red;'>加载失败，请检查后端服务</div>";
+        });
+
+        // 窗口大小改变时重绘图表
+        window.onresize = function() { pieChart.resize(); };
+         function logout() {
+            if(confirm("确定要退出登录吗？")) {
+                localStorage.removeItem('currentUser'); // 清除身份
+                window.location.href = 'index.html';    // 跳回首页
+            }
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,65 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: smart-party-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: party_db
+    ports:
+      - '3306:3306'
+    volumes:
+      - ./init-sql:/docker-entrypoint-initdb.d
+      - ./mysql-data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: smart-party-backend
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx512m"
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      - mysql
+    ports:
+      - '8080:8080'
+    restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend_enhancement
+      dockerfile: Dockerfile
+    container_name: smart-party-frontend
+    depends_on:
+      - backend
+    ports:
+      - '8081:8081'
+  ai-service:
+    image: smart-party-ai:v1
+    build:
+      context: ../AI_Module
+      dockerfile: Dockerfile
+    container_name: smart-party-ai
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_HOST=mysql
+      - DB_USER=root
+      - DB_PASS=root123456
+      - DB_NAME=party_db
+      - DEEPSEEK_API_KEY=sk-gswuhbadbcyyqhkqxgtjrvdompbhagikcnthqaknyeayfvpi
+    depends_on:
+      - mysql
+    ports:
+      - '8000:8000'
+    restart: unless-stopped
+  ai-detection-service:
+    build:
+      context: ./ai_detection
+      dockerfile: Dockerfile
+    container_name: smart-party-ai-detection
+    environment:
+      - PYTHONUNBUFFERED=1
+      - HF_ENDPOINT=https://hf-mirror.com
+    ports:
+      - '8002:8000'
+    restart: unless-stopped

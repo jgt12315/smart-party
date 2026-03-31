@@ -1,0 +1,81 @@
+@startuml
+title 智慧党建系统总体架构图
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+actor 学生用户 as User
+actor 管理员 as Admin
+
+package "表现层" {
+  component "frontend_enhancement\nVue 3 + Element Plus + ECharts\n当前实际部署" as FE
+  component "frontend\nVue 3 + TypeScript + Vite\n并存未部署" as FE2
+}
+
+package "主业务服务层" {
+  component "smart-party-backend\nSpring Boot 3.3\nJWT + JPA" as BE
+}
+
+package "AI 服务层" {
+  component "AI_Module\nFastAPI + RAG + DeepSeek" as AI
+  component "ai_detection\nFastAPI + Transformers" as AID
+}
+
+package "数据与文件层" {
+  database "MySQL 8.0\nparty_db" as DB
+  collections "uploads\n材料与导出文件" as UP
+  collections "uploads_backups\n人工备份目录" as BK
+}
+
+package "核心业务域" {
+  component "认证与权限\nAuth + Security" as M1
+  component "用户与资料修改\nUser + Profile" as M2
+  component "材料审核\nMaterial" as M3
+  component "通知公告\nNotice" as M4
+  component "成长记录\nGrowth" as M5
+  component "学生画像\nPortrait" as M6
+}
+
+User --> FE : 登录 / 提交材料 / 查看画像
+Admin --> FE : 审核 / 发布 / 导入画像
+Admin --> FE2 : 备用前端入口
+User --> FE2 : 备用前端入口
+
+FE --> BE : REST /api/*
+FE2 --> BE : REST /api/*
+
+BE --> AI : HTTP 调用\n问答 / 反馈 / 统计
+BE --> AID : HTTP 调用\nAI 内容检测
+BE --> DB : JPA / SQL
+BE --> UP : 文件落盘
+UP --> BK : 人工备份
+
+BE --> M1
+BE --> M2
+BE --> M3
+BE --> M4
+BE --> M5
+BE --> M6
+
+AI --> DB : PyMySQL
+AID --> UP : 读取材料文本
+
+note right of M2
+资料修改链路包含：
+- 修改申请表
+- 同步日志表
+- 审核消息表
+- 分布式锁表
+end note
+
+note right of M6
+学生画像链路包含：
+- Excel 导入
+- 综合评分
+- 标签生成
+- 多学期 term 历史
+- 趋势图返回
+end note
+
+@enduml

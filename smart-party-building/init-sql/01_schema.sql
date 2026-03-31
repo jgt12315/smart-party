@@ -1,0 +1,39 @@
+CREATE DATABASE IF NOT EXISTS party_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE party_db;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password VARCHAR(128) NOT NULL,
+  role VARCHAR(16) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS materials (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(64) NOT NULL,
+  type VARCHAR(32) NOT NULL,
+  url VARCHAR(255) NOT NULL,
+  status VARCHAR(16) NOT NULL,
+  score INT NULL,
+  comment VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user (username),
+  INDEX idx_status (status)
+);
+
+CREATE TABLE IF NOT EXISTS upload_records (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  username VARCHAR(64) NOT NULL,
+  filename VARCHAR(255) NOT NULL,
+  size BIGINT NOT NULL,
+  status VARCHAR(8) NOT NULL,
+  type VARCHAR(64) NULL,
+  url VARCHAR(255) NULL,
+  time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user_id (user_id),
+  INDEX idx_username (username),
+  INDEX idx_time (time),
+  CONSTRAINT fk_upload_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
